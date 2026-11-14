@@ -1,0 +1,156 @@
+/* --- Acceso privado ------------------------------------------------------ */
+
+.login-page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.2rem, 5vw, 4rem);
+}
+
+.login-card {
+  width: min(100%, 460px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%),
+    var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  padding: clamp(1.6rem, 4vw, 2.6rem);
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.5s var(--ease-out) both;
+}
+
+.login-card__mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 1.2rem;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid rgba(230, 195, 106, 0.3);
+}
+
+.login-card h1 {
+  margin: 0.55rem 0 0.9rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 2.9rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.login-card h1 em {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--accent);
+}
+
+.login-card__lead {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.login-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.1rem;
+}
+
+.login-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 1.5rem;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.login-tabs button {
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
+}
+
+.login-tabs button:hover {
+  color: var(--ink-2);
+}
+
+.login-tabs button.is-active {
+  border-color: rgba(230, 195, 106, 0.28);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.login-card__legal {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 1.4rem 0 0;
+  color: var(--ink-4);
+  font-size: 0.78rem;
+}
+
+.login-aside {
+  display: none;
+}
+
+@media (min-width: 1000px) {
+  .login-page {
+    gap: clamp(3rem, 8vw, 8rem);
+  }
+
+  .login-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+    max-width: 320px;
+    color: var(--ink-3);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .login-aside__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
+
+/* --- Verificación remota ------------------------------------------------- */
+
+.challenge-liveview {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+
+.challenge-liveview iframe {
+  width: 100%;
+  height: min(50vh, 440px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: #000;
+}
+
+.challenge-liveview__note {
+  margin: 0;
+  color: var(--ink-4);
+  font-size: 0.8rem;
+  text-align: center;
+}
