@@ -172,6 +172,60 @@ export async function refreshFromHtml(id: string, url: string, html: string): Pr
   return updated;
 }
 
+export type AvailabilityCheck =
+  | { kind: "active"; checkedAt: string }
+  | { kind: "inactive"; checkedAt: string }
+  | { kind: "unknown"; reason: "blocked" | "limit" | "network" | "parse" };
+
+/**
+ * Comprueba si un anuncio sigue a la venta sin abrir la ventana de captcha:
+ * si la plataforma bloquea la petición se devuelve «sin comprobar» y no se
+ * toca el estado guardado.
+ */
+export async function checkCarAvailability(url: string): Promise<AvailabilityCheck> {
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}/api/fetch?url=${encodeURIComponent(url)}`, {
+      headers: { accept: "text/html" },
+    });
+  } catch {
+    return { kind: "unknown", reason: "network" };
+  }
+
+  if (response.status === 404 || response.status === 410) {
+    return { kind: "inactive", checkedAt: new Date().toISOString() };
+  }
+
+  if (!response.ok) {
+    type ErrorBody = { error?: { code?: string } };
+    let body: ErrorBody | null = null;
+    try {
+      body = (await response.json()) as ErrorBody;
+    } catch {
+      // Sin JSON.
+    }
+    if (body?.error?.code === "listing_unavailable") {
+      return { kind: "inactive", checkedAt: new Date().toISOString() };
+    }
+    if (response.status === 429) return { kind: "unknown", reason: "limit" };
+    if (response.status === 409) return { kind: "unknown", reason: "blocked" };
+    return { kind: "unknown", reason: "network" };
+  }
+
+  const checkedAt = new Date().toISOString();
+  const html = await response.text();
+  try {
+    const parsed = await parse(html, response.headers.get("x-upstream-url") ?? url);
+    return parsed.isActive === false
+      ? { kind: "inactive", checkedAt }
+      : { kind: "active", checkedAt };
+  } catch (error) {
+    const code = (error as { code?: unknown } | null)?.code;
+    if (code === "listing_unavailable") return { kind: "inactive", checkedAt };
+    return { kind: "unknown", reason: "parse" };
+  }
+}
+
 export async function importFromHtml(url: string, html: string): Promise<ImportResponse> {
   const parsed = await parse(html, url);
   const result = await saveCar(parsed);

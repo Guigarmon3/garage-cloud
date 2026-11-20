@@ -176,6 +176,20 @@ type EditableCarFields = Pick<
   | "seller"
   | "sellerType"
   | "description"
+  | "negoAsk"
+  | "negoOffer"
+  | "negoMax"
+  | "negoPitch"
+  | "negoWhy"
+  | "negoStep"
+  | "valValue"
+  | "valFloor"
+  | "valCheck"
+  | "valNote"
+  | "topPick"
+  | "topPickWhy"
+  | "isActive"
+  | "lastCheckedAt"
 >;
 
 /** null borra el dato; los campos que no se envían se quedan como estaban. */

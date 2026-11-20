@@ -53,6 +53,30 @@ export function sanitizePatch(input: Record<string, unknown>): Record<string, un
     patch.title = title;
   }
 
+  // La disponibilidad la escribe la comprobación de anuncios, no el editor.
+  if ("isActive" in input) {
+    if (typeof input.isActive !== "boolean") {
+      throw new HttpError("invalid_availability", "El estado del anuncio no es válido.", {
+        status: 400,
+      });
+    }
+    patch.isActive = input.isActive;
+  }
+
+  if ("lastCheckedAt" in input) {
+    if (input.lastCheckedAt === null) {
+      patch.lastCheckedAt = null;
+    } else {
+      const date = typeof input.lastCheckedAt === "string" ? new Date(input.lastCheckedAt) : null;
+      if (!date || Number.isNaN(date.getTime())) {
+        throw new HttpError("invalid_date", "La fecha de comprobación no es válida.", {
+          status: 400,
+        });
+      }
+      patch.lastCheckedAt = date.toISOString();
+    }
+  }
+
   const stringFields: Record<string, number> = {
     brand: 80,
     model: 80,
@@ -64,6 +88,10 @@ export function sanitizePatch(input: Record<string, unknown>): Record<string, un
     location: 120,
     seller: 120,
     description: 8000,
+    negoPitch: 1200,
+    negoWhy: 1200,
+    valNote: 2000,
+    topPickWhy: 4000,
   };
   for (const [field, max] of Object.entries(stringFields)) {
     if (!(field in input)) continue;
@@ -78,6 +106,13 @@ export function sanitizePatch(input: Record<string, unknown>): Record<string, un
     displacement: { min: 0, max: 20_000, label: "La cilindrada" },
     doors: { min: 0, max: 9, label: "Las puertas" },
     seats: { min: 0, max: 99, label: "Las plazas" },
+    negoAsk: { min: 0, max: 100_000_000, label: "El precio que pide" },
+    negoOffer: { min: 0, max: 100_000_000, label: "Tu oferta" },
+    negoMax: { min: 0, max: 100_000_000, label: "Tu precio máximo" },
+    negoStep: { min: 0, max: 100_000_000, label: "La segunda oferta" },
+    valValue: { min: 0, max: 100_000_000, label: "El valor de mercado" },
+    valFloor: { min: 0, max: 100_000_000, label: "El suelo" },
+    valCheck: { min: 0, max: 100_000_000, label: "La comprobación" },
   };
   for (const [field, spec] of Object.entries(numberFields)) {
     if (!(field in input)) continue;
@@ -98,6 +133,15 @@ export function sanitizePatch(input: Record<string, unknown>): Record<string, un
       input.sellerType === "private" || input.sellerType === "dealer"
         ? input.sellerType
         : "unknown";
+  }
+
+  if ("topPick" in input) {
+    if (typeof input.topPick !== "boolean") {
+      throw new HttpError("invalid_top_pick", "El valor de «mi elección» no es válido.", {
+        status: 400,
+      });
+    }
+    patch.topPick = input.topPick;
   }
 
   return patch;

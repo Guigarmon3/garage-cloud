@@ -34,6 +34,9 @@ interface FiltersProps {
   hasFilters: boolean;
   onReset: () => void;
   searchRef: React.RefObject<HTMLInputElement | null>;
+  checking: { done: number; total: number } | null;
+  availabilityNote: string | null;
+  onCheckAvailability: () => void;
 }
 
 const STATUS_TABS: Array<{ value: CarStatus | "all"; label: string }> = [
@@ -60,6 +63,9 @@ export function Filters({
   hasFilters,
   onReset,
   searchRef,
+  checking,
+  availabilityNote,
+  onCheckAvailability,
 }: FiltersProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const advancedActive = Object.values(advanced).some(Boolean);
@@ -82,9 +88,26 @@ export function Filters({
             </button>
           ))}
         </div>
-        <span className="toolbar__count">
-          {visible} {visible === 1 ? "coche" : "coches"}
-        </span>
+        <div className="toolbar__aside">
+          {availabilityNote ? (
+            <span className="toolbar__note" role="status">
+              {availabilityNote}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="btn btn--ghost toolbar__check"
+            onClick={onCheckAvailability}
+            disabled={Boolean(checking)}
+            title="Comprueba en cada plataforma si el anuncio sigue a la venta"
+          >
+            {checking ? <span className="spinner spinner--small" /> : <Icon name="refresh" size={15} />}
+            {checking ? `Comprobando ${checking.done}/${checking.total}` : "Comprobar anuncios"}
+          </button>
+          <span className="toolbar__count">
+            {visible} {visible === 1 ? "coche" : "coches"}
+          </span>
+        </div>
       </div>
 
       <div className="toolbar__controls">

@@ -26,6 +26,18 @@ const STRONG_NOISE = [
 
 const WEAK_NOISE = [/carfax/i, /informe de registro/i];
 
+// Página de un anuncio retirado o caducado. Solo se usa cuando no hay datos de
+// coche en el HTML, para no confundir una frase suelta con un anuncio caído.
+const UNAVAILABLE_PAGE =
+  /(?:este|el) anuncio (?:ya no (?:est[aá] disponible|se encuentra disponible)|ha (?:sido )?(?:retirado|eliminado|caducado)|no est[aá] (?:disponible|publicado))|anuncio (?:no disponible|retirado|caducado)/i;
+
+function availabilityFrom(offers: Record<string, unknown> | undefined): boolean | undefined {
+  const value = typeof offers?.availability === "string" ? offers.availability : "";
+  if (/InStock|LimitedAvailability|PreOrder|Available/i.test(value)) return true;
+  if (/OutOfStock|SoldOut|Discontinued|Inactive/i.test(value)) return false;
+  return undefined;
+}
+
 function looksLikeNoise(text: string | undefined): boolean {
   if (!text) return true;
   const value = text.trim();
@@ -113,6 +125,13 @@ export function parseCochesNet(html: string, url: string, sourceId: string, fina
   const $ = cheerio.load(html);
   const car = findLd($, "Car");
   if (!car) {
+    if (UNAVAILABLE_PAGE.test(html)) {
+      throw new ScrapeError(
+        "listing_unavailable",
+        "El anuncio ya no está disponible en coches.net.",
+        { status: 404 },
+      );
+    }
     throw new ScrapeError(
       "layout_changed",
       "No se han encontrado los datos del coche en coches.net.",
@@ -199,5 +218,6 @@ export function parseCochesNet(html: string, url: string, sourceId: string, fina
     description,
     images,
     attributes,
+    isActive: availabilityFrom(offers),
   };
 }

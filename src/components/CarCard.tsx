@@ -30,12 +30,14 @@ export function CarCard({ car, index, priority, onOpen, onToggleShortlist }: Car
         : undefined;
   const firstPrice = car.priceHistory?.[0]?.price;
   const drop = firstPrice && car.price && car.price < firstPrice ? firstPrice - car.price : 0;
-  const chip = STATUS_CHIP[car.status];
+  const chip = !car.isActive
+    ? { label: "Retirado", className: "card-status card-status--retired" }
+    : STATUS_CHIP[car.status];
   const isShortlist = car.status === "shortlist";
 
   return (
     <article
-      className="car-card"
+      className={`car-card ${car.isActive ? "" : "car-card--retired"} ${car.topPick ? "car-card--top" : ""}`}
       style={{ animationDelay: `${Math.min(index, 10) * 45}ms` }}
       tabIndex={0}
       role="button"
@@ -59,6 +61,12 @@ export function CarCard({ car, index, priority, onOpen, onToggleShortlist }: Car
         />
         <div className="car-card__scrim" />
         <SourceBadge source={car.source} />
+        {car.topPick ? (
+          <span className="top-pick-badge" title="Mi elección: el mejor de la lista">
+            <span className="top-pick-badge__rank">#1</span>
+            Mi elección
+          </span>
+        ) : null}
         {chip ? <span className={chip.className}>{chip.label}</span> : null}
         <button
           type="button"
@@ -88,6 +96,10 @@ export function CarCard({ car, index, priority, onOpen, onToggleShortlist }: Car
           {car.fuel ? <span>{car.fuel}</span> : null}
           {car.power ? <span>{car.power} CV</span> : null}
         </div>
+
+        {car.topPick && car.topPickWhy ? (
+          <p className="car-card__why">{car.topPickWhy}</p>
+        ) : null}
 
         <div className="car-card__footer">
           <span className="car-card__location">

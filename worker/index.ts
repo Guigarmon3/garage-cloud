@@ -304,6 +304,7 @@ async function applyRefresh(
     isActive: parsed.isActive !== false,
     archiving: images.some((image) => image.status === "pending"),
     lastSyncedAt: new Date().toISOString(),
+    lastCheckedAt: new Date().toISOString(),
     lastError: null,
   });
   if (!updated) throw new HttpError("not_found", "Ese coche no existe.", { status: 404 });

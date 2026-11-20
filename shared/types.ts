@@ -50,6 +50,30 @@ export interface Car {
   publishedAt?: string;
   status: CarStatus;
   notes?: string;
+  /** Precio que pide el vendedor. */
+  negoAsk?: number;
+  /** Lo que ofertarías tú. */
+  negoOffer?: number;
+  /** Tu precio máximo: hasta dónde llegarías. */
+  negoMax?: number;
+  /** La frase que le dirías al vendedor. */
+  negoPitch?: string;
+  /** Por qué ofreces eso. */
+  negoWhy?: string;
+  /** Segunda oferta si rechaza la de apertura. */
+  negoStep?: number;
+  /** Lo que vale el coche en el mercado, en tu opinión. */
+  valValue?: number;
+  /** Suelo: lo mínimo por lo que esperas cerrarlo. */
+  valFloor?: number;
+  /** Lo que cuesta la comprobación antes de comprar. */
+  valCheck?: number;
+  /** Por qué esos números. */
+  valNote?: string;
+  /** Marcado como la mejor opción del garaje. */
+  topPick?: boolean;
+  /** Por qué es el #1, en tus palabras. */
+  topPickWhy?: string;
   images: CarImage[];
   attributes: Record<string, string | number>;
   priceHistory: PricePoint[];
@@ -58,6 +82,8 @@ export interface Car {
   createdAt: string;
   updatedAt: string;
   lastSyncedAt?: string;
+  /** Última comprobación de si el anuncio seguía a la venta. */
+  lastCheckedAt?: string;
   lastError?: string;
 }
 

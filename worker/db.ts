@@ -38,6 +38,18 @@ interface CarRow {
   published_at: string | null;
   status: string;
   notes: string | null;
+  nego_ask: number | null;
+  nego_offer: number | null;
+  nego_max: number | null;
+  nego_pitch: string | null;
+  nego_why: string | null;
+  nego_step: number | null;
+  val_value: number | null;
+  val_floor: number | null;
+  val_check: number | null;
+  val_note: string | null;
+  top_pick: number;
+  top_pick_why: string | null;
   images: string;
   attributes: string;
   price_history: string;
@@ -47,6 +59,7 @@ interface CarRow {
   created_at: string;
   updated_at: string;
   last_synced_at: string | null;
+  last_checked_at: string | null;
   last_error: string | null;
 }
 
@@ -89,6 +102,18 @@ export function rowToCar(row: CarRow): Car {
     publishedAt: row.published_at ?? undefined,
     status: row.status as CarStatus,
     notes: row.notes ?? undefined,
+    negoAsk: row.nego_ask ?? undefined,
+    negoOffer: row.nego_offer ?? undefined,
+    negoMax: row.nego_max ?? undefined,
+    negoPitch: row.nego_pitch ?? undefined,
+    negoWhy: row.nego_why ?? undefined,
+    negoStep: row.nego_step ?? undefined,
+    valValue: row.val_value ?? undefined,
+    valFloor: row.val_floor ?? undefined,
+    valCheck: row.val_check ?? undefined,
+    valNote: row.val_note ?? undefined,
+    topPick: Boolean(row.top_pick),
+    topPickWhy: row.top_pick_why ?? undefined,
     images: parseJson<CarImage[]>(row.images, []),
     attributes: parseJson<Record<string, string | number>>(row.attributes, {}),
     priceHistory: parseJson<PricePoint[]>(row.price_history, []),
@@ -97,6 +122,7 @@ export function rowToCar(row: CarRow): Car {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     lastSyncedAt: row.last_synced_at ?? undefined,
+    lastCheckedAt: row.last_checked_at ?? undefined,
     lastError: row.last_error ?? undefined,
   };
 }
@@ -178,7 +204,7 @@ export async function listCars(
           ? "ORDER BY (km IS NULL) ASC, km ASC, created_at DESC"
           : options.sort === "year-desc"
             ? "ORDER BY (year IS NULL) ASC, year DESC, created_at DESC"
-            : "ORDER BY created_at DESC";
+            : "ORDER BY top_pick DESC, created_at DESC";
 
   const limit = Math.min(Math.max(options.limit ?? 500, 1), 2000);
   const offset = Math.max(options.offset ?? 0, 0);
@@ -279,6 +305,18 @@ export async function insertParsed(
 const UPDATABLE_COLUMNS: Record<string, string> = {
   status: "status",
   notes: "notes",
+  negoAsk: "nego_ask",
+  negoOffer: "nego_offer",
+  negoMax: "nego_max",
+  negoPitch: "nego_pitch",
+  negoWhy: "nego_why",
+  negoStep: "nego_step",
+  valValue: "val_value",
+  valFloor: "val_floor",
+  valCheck: "val_check",
+  valNote: "val_note",
+  topPick: "top_pick",
+  topPickWhy: "top_pick_why",
   title: "title",
   brand: "brand",
   model: "model",
@@ -305,6 +343,7 @@ const UPDATABLE_COLUMNS: Record<string, string> = {
   isActive: "is_active",
   archiving: "archiving",
   lastSyncedAt: "last_synced_at",
+  lastCheckedAt: "last_checked_at",
   lastError: "last_error",
 };
 
@@ -344,6 +383,14 @@ export async function updateCar(
   await env.DB.prepare(`UPDATE cars SET ${sets.join(", ")} WHERE id = ? AND user_id = ?`)
     .bind(...values)
     .run();
+
+  // Solo hay un #1 por usuario: al marcar uno, se desmarca el anterior.
+  if (patch.topPick === true) {
+    await env.DB.prepare("UPDATE cars SET top_pick = 0 WHERE user_id = ? AND id <> ?")
+      .bind(userId, id)
+      .run();
+  }
+
   return getCar(env, userId, id);
 }
 

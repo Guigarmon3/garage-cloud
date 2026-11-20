@@ -57,6 +57,18 @@ CREATE TABLE IF NOT EXISTS cars (
   published_at TEXT,
   status TEXT NOT NULL DEFAULT 'candidate',
   notes TEXT,
+  nego_ask INTEGER,
+  nego_offer INTEGER,
+  nego_max INTEGER,
+  nego_pitch TEXT,
+  nego_why TEXT,
+  nego_step INTEGER,
+  val_value INTEGER,
+  val_floor INTEGER,
+  val_check INTEGER,
+  val_note TEXT,
+  top_pick INTEGER NOT NULL DEFAULT 0,
+  top_pick_why TEXT,
   images TEXT NOT NULL DEFAULT '[]',
   attributes TEXT NOT NULL DEFAULT '{}',
   price_history TEXT NOT NULL DEFAULT '[]',
@@ -66,6 +78,7 @@ CREATE TABLE IF NOT EXISTS cars (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   last_synced_at TEXT,
+  last_checked_at TEXT,
   last_error TEXT
 );
 

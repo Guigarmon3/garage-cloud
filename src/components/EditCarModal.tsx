@@ -32,6 +32,8 @@ interface Draft {
   seller: string;
   sellerType: SellerType;
   description: string;
+  topPick: boolean;
+  topPickWhy: string;
 }
 
 function valueOf(value: string | number | undefined): string {
@@ -59,6 +61,8 @@ function draftFromCar(car: Car): Draft {
     seller: valueOf(car.seller),
     sellerType: car.sellerType ?? "unknown",
     description: valueOf(car.description),
+    topPick: Boolean(car.topPick),
+    topPickWhy: valueOf(car.topPickWhy),
   };
 }
 
@@ -193,6 +197,8 @@ export function EditCarModal({ car, onClose, onSave }: EditCarModalProps) {
       seller: clean(draft.seller, 120),
       sellerType: draft.sellerType,
       description: clean(draft.description, 8000),
+      topPick: draft.topPick,
+      topPickWhy: clean(draft.topPickWhy, 4000),
     };
 
     if (problems.length) {
@@ -474,6 +480,36 @@ export function EditCarModal({ car, onClose, onSave }: EditCarModalProps) {
                 placeholder="Equipamiento, estado, mantenimiento, extras…"
                 maxLength={8000}
                 rows={6}
+              />
+            </div>
+          </label>
+
+          <div className="edit-form__section">Mi elección</div>
+
+          <label className="top-pick-field edit-form__wide">
+            <input
+              type="checkbox"
+              checked={draft.topPick}
+              onChange={(event) =>
+                setDraft((previous) => ({ ...previous, topPick: event.target.checked }))
+              }
+            />
+            <span>
+              <b>Marcar como #1</b>
+              <small>Solo hay uno por garaje. Al marcarlo, se quita del resto.</small>
+            </span>
+          </label>
+
+          <label className="modal-field edit-form__wide">
+            <span>Por qué es el #1</span>
+            <div className="modal-field__area">
+              <textarea
+                name="topPickWhy"
+                value={draft.topPickWhy}
+                onChange={(event) => setField("topPickWhy", event.target.value)}
+                placeholder="Ej.: es el que mejor combina precio, kilómetros, interior y distancia."
+                maxLength={4000}
+                rows={4}
               />
             </div>
           </label>

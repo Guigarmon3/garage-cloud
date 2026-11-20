@@ -32,7 +32,13 @@ import { SecurityModal } from "./components/SecurityModal";
 import { BottomNav, Rail, Topbar } from "./components/Shell";
 import { Toast, type ToastState, type ToastTone } from "./components/Toast";
 import { getChallengeHtml } from "./api";
-import { importFromHtml, refreshCar, refreshFromHtml, retryImages } from "./lib/importer";
+import {
+  checkCarAvailability,
+  importFromHtml,
+  refreshCar,
+  refreshFromHtml,
+  retryImages,
+} from "./lib/importer";
 import { looksLikeListingUrl, normaliseSearch, relativeDate } from "./lib/format";
 
 function toListItem(car: Car): CarListItem {
@@ -108,6 +114,10 @@ function GarageApp({ user, onLogout }: { user: SessionUser; onLogout: () => void
   const [toast, setToast] = useState<ToastState | null>(null);
   const [challenge, setChallenge] = useState<ChallengeInfo | null>(null);
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [availabilityCheck, setAvailabilityCheck] = useState<{ done: number; total: number } | null>(
+    null,
+  );
+  const [availabilityNote, setAvailabilityNote] = useState<string | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const challengeRetry = useRef<(() => void) | null>(null);
@@ -342,6 +352,10 @@ function GarageApp({ user, onLogout }: { user: SessionUser; onLogout: () => void
     });
 
     return [...filtered].sort((a, b) => {
+      // El #1 siempre arriba en la vista por defecto.
+      if (sort === "recent" && Boolean(a.topPick) !== Boolean(b.topPick)) {
+        return a.topPick ? -1 : 1;
+      }
       if (sort === "price-asc") {
         return (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY);
       }
@@ -490,6 +504,19 @@ function GarageApp({ user, onLogout }: { user: SessionUser; onLogout: () => void
         void refreshStats();
         notify("Anuncio actualizado", "success");
       } catch (caught) {
+        if (caught instanceof ApiError && caught.code === "listing_unavailable") {
+          try {
+            const updated = await patchCar(carId, {
+              isActive: false,
+              lastCheckedAt: new Date().toISOString(),
+            });
+            applyCar(updated);
+            notify("El anuncio ya no está a la venta. Lo he marcado como retirado.", "info");
+            return;
+          } catch {
+            // Si tampoco se puede guardar, se muestra el error original.
+          }
+        }
         if (caught instanceof ApiError && caught.challenge) {
           challengeRetry.current = () => {
             void refreshByIdRef.current(carId);
@@ -518,7 +545,13 @@ function GarageApp({ user, onLogout }: { user: SessionUser; onLogout: () => void
         const updated = await patchCar(car.id, patch);
         setSelectedCar(updated);
         setCars((previous) =>
-          previous.map((item) => (item.id === updated.id ? toListItem(updated) : item)),
+          previous.map((item) =>
+            item.id === updated.id
+              ? toListItem(updated)
+              : patch.topPick === true
+                ? { ...item, topPick: false }
+                : item,
+          ),
         );
         if (patch.status || patch.price !== undefined) void refreshStats();
         return null;
@@ -531,6 +564,86 @@ function GarageApp({ user, onLogout }: { user: SessionUser; onLogout: () => void
     },
     [selectedCar, notify, refreshStats],
   );
+
+  const handleCheckAvailability = useCallback(async () => {
+    if (availabilityCheck) return;
+    if (!cars.length) {
+      notify("Todavía no hay anuncios que comprobar.", "info");
+      return;
+    }
+
+    const targets = [...cars];
+    const retry: CarListItem[] = [];
+    let cursor = 0;
+    let done = 0;
+    let active = 0;
+    let inactive = 0;
+    let limited = false;
+
+    setAvailabilityNote(null);
+    setAvailabilityCheck({ done: 0, total: targets.length });
+
+    const applyResult = async (car: CarListItem, result: Awaited<ReturnType<typeof checkCarAvailability>>) => {
+      if (result.kind === "unknown") return false;
+      try {
+        const updated = await patchCar(car.id, {
+          isActive: result.kind === "active",
+          lastCheckedAt: result.checkedAt,
+        });
+        applyCar(updated);
+        if (result.kind === "active") active += 1;
+        else inactive += 1;
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const worker = async () => {
+      while (!limited && cursor < targets.length) {
+        const car = targets[cursor];
+        cursor += 1;
+        const result = await checkCarAvailability(car.url);
+
+        if (result.kind === "unknown") {
+          if (result.reason === "limit") limited = true;
+          else if (result.reason !== "blocked") retry.push(car);
+        } else {
+          await applyResult(car, result);
+        }
+
+        done += 1;
+        setAvailabilityCheck({ done, total: targets.length });
+      }
+    };
+
+    await Promise.all([worker(), worker(), worker()]);
+
+    // Segunda pasada de una en una: los fallos de red o de lectura suelen ser
+    // puntuales y no queremos dejar el anuncio «sin comprobar» por eso.
+    if (!limited) {
+      for (const car of retry) {
+        if (limited) break;
+        const result = await checkCarAvailability(car.url);
+        if (result.kind === "unknown") {
+          if (result.reason === "limit") limited = true;
+        } else {
+          await applyResult(car, result);
+        }
+      }
+    }
+
+    setAvailabilityCheck(null);
+    const unknown = targets.length - active - inactive;
+    const summary = `${active} a la venta · ${inactive} retirado${inactive === 1 ? "" : "s"} · ${unknown} sin comprobar`;
+    setAvailabilityNote(limited ? `${summary} · espera unos minutos` : summary);
+    notify(
+      limited
+        ? `Límite de comprobaciones alcanzado. ${summary}. Espera unos minutos y reinténtalo.`
+        : `Comprobación terminada: ${summary}`,
+      inactive > 0 ? "info" : "success",
+    );
+  }, [availabilityCheck, applyCar, cars, notify]);
 
   const handleDelete = useCallback(async () => {
     const car = selectedCar;
@@ -639,6 +752,9 @@ function GarageApp({ user, onLogout }: { user: SessionUser; onLogout: () => void
             hasFilters={hasFilters}
             onReset={resetFilters}
             searchRef={searchRef}
+            checking={availabilityCheck}
+            availabilityNote={availabilityNote}
+            onCheckAvailability={() => void handleCheckAvailability()}
           />
 
           {loadError ? (
