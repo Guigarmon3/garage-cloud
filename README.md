@@ -11,6 +11,8 @@ Funciona sin tener el PC encendido: vive en Cloudflare.
 
 > Copia pública del código. No incluye datos, credenciales, fotos ni copias de seguridad: la app en producción usa su propia base de datos D1 y su propio almacén KV.
 
+![Garage Cloud — acceso](docs/preview.png)
+
 ## Cómo funciona
 
 ```
